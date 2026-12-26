@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Garasi Akram - Info Ganti Oli & Servis Kendaraan</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0f17;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+            background-size: 32px 32px;
+        }
+        /* Animasi transisi halus */
+        .fade-in {
+            animation: fadeIn 0.25s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Style date picker icon agar terlihat di dark mode */
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.8);
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col">
+
+    <!-- Navbar Utama -->
+    <header class="bg-slate-900/95 backdrop-blur-md border-b border-slate-800 sticky top-0 z-30 shadow-lg">
+        <!-- Baris 1: Logo & Nama Garasi Akram (Rata Tengah) -->
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-4 flex justify-center">
+            <div class="flex flex-col items-center gap-2 cursor-pointer" onclick="switchTab('dashboard')">
+                <div class="bg-gradient-to-br from-amber-500 to-orange-600 text-slate-950 p-3.5 rounded-2xl shadow-lg shadow-amber-500/20">
+                    <i class="fa-solid fa-warehouse text-3xl"></i>
+                </div>
+                <div class="text-center">
+                    <h1 class="font-bold text-2xl text-white tracking-wide leading-tight">Garasi Akram</h1>
+                    <p class="text-xs text-amber-400/90 font-medium tracking-wider uppercase">Bengkel & Manajemen Oli</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Baris 2: Navigasi Tab (Terpisah dari Logo) -->
+        <div class="border-t border-slate-800 bg-slate-950/60">
+            <nav class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-center gap-2">
+                <button id="nav-dashboard" onclick="switchTab('dashboard')"
+                    class="px-3 sm:px-4 py-2 rounded-xl text-sm font-medium transition flex items-center gap-2 bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                    <i class="fa-solid fa-car-side"></i>
+                    <span>Kendaraan</span>
+                </button>
+                <button id="nav-add" onclick="switchTab('add')"
+                    class="px-3 sm:px-4 py-2 rounded-xl text-sm font-medium transition flex items-center gap-2 text-slate-400 hover:bg-slate-800 hover:text-slate-100">
+                    <i class="fa-solid fa-plus-circle"></i>
+                    <span>Catat Servis</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- Kotak Notifikasi (Toast) -->
+        <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-800 border border-slate-700 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 fade-in">
+            <i id="toast-icon" class="fa-solid fa-circle-check text-amber-400"></i>
+            <span id="toast-message" class="text-sm font-medium">Berhasil disimpan!</span>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- HALAMAN 1: DAFTAR KENDARAAN (DASHBOARD)    -->
+        <!-- ========================================== -->
+        <section id="view-dashboard" class="fade-in space-y-6">
+            <!-- Grid Kartu Kendaraan -->
+            <div id="vehicle-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Diisi secara dinamis oleh JavaScript -->
+            </div>
+
+            <!-- Tombol Tambah Kendaraan (Bawah Tengah) -->
+            <div class="flex justify-center pt-4">
+                <button onclick="openAddVehicleModal()" class="inline-flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-6 py-3 rounded-xl text-sm transition shadow-lg shadow-amber-500/20">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Tambah Kendaraan</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- HALAMAN 1B: DETAIL KENDARAAN               -->
+        <!-- ========================================== -->
+        <section id="view-detail" class="hidden fade-in space-y-6">
+            <div class="flex items-center justify-between">
+                <button onclick="switchTab('dashboard')" class="inline-flex items-center gap-2 text-sm font-medium text-slate-300 hover:text-amber-400 transition bg-slate-900 px-3 py-2 rounded-xl border border-slate-800 shadow-sm">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>Kembali ke Daftar</span>
+                </button>
+                <button onclick="goToAddServiceForCurrent()" class="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2 rounded-xl text-sm font-semibold transition shadow-sm">
+                    <i class="fa-solid fa-wrench"></i>
+                    <span>Tambah Catatan</span>
+                </button>
+            </div>
+
+            <!-- Header Info Kendaraan -->
+            <div id="detail-header" class="bg-slate-900 rounded-2xl p-6 border border-slate-800 shadow-lg">
+                <!-- Diisi secara dinamis -->
+            </div>
+
+            <!-- Ringkasan Jadwal Akan Datang -->
+            <div id="detail-upcoming" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Diisi secara dinamis -->
+            </div>
+
+            <!-- Riwayat Pergantian Oli & Servis -->
+            <div class="bg-slate-900 rounded-2xl border border-slate-800 shadow-lg overflow-hidden">
+                <div class="p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <h3 class="font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-clock-rotate-left text-amber-400"></i>
+                        Riwayat Ganti Oli & Servis
+                    </h3>
+                    <div class="flex gap-2">
+                        <button onclick="filterHistory('all')" id="filter-all" class="px-3 py-1 rounded-lg text-xs font-medium bg-amber-500 text-slate-950">Semua</button>
+                        <button onclick="filterHistory('oli')" id="filter-oli" class="px-3 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">Ganti Oli</button>
+                        <button onclick="filterHistory('servis')" id="filter-servis" class="px-3 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">Servis</button>
+                        <button onclick="filterHistory('pajak')" id="filter-pajak" class="px-3 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">Pajak</button>
+                    </div>
+                </div>
+                <div id="detail-history-list" class="divide-y divide-slate-800">
+                    <!-- Diisi secara dinamis -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- HALAMAN 2: TAMBAH INFO GANTI OLI / SERVIS  -->
+        <!-- ========================================== -->
+        <section id="view-add" class="hidden fade-in max-w-2xl mx-auto space-y-6">
+            <div>
+                <h2 class="text-2xl font-bold text-white">Catat Ganti Oli / Servis</h2>
+                <p class="text-sm text-slate-400 mt-1">Tambahkan informasi terbaru setelah Anda melakukan pergantian oli atau servis kendaraan.</p>
+            </div>
+
+            <form id="service-form" onsubmit="handleSaveService(event)" class="bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-800 shadow-xl space-y-5">
+                <!-- Pilih Kendaraan -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-300 mb-1.5">Pilih Kendaraan</label>
+                    <select id="form-vehicle" required class="w-full rounded-xl border border-slate-700 px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-slate-800">
+                        <!-- Diisi otomatis -->
+                    </select>
+                </div>
+
+                <!-- Jenis Tindakan & Tanggal -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-300 mb-1.5">Jenis Tindakan</label>
+                        <select id="form-type" onchange="toggleOilSubOptions()" required class="w-full rounded-xl border border-slate-700 px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-slate-800">
+                            <option value="Ganti Oli">Ganti Oli</option>
+                            <option value="Servis Rutin">Servis Rutin</option>
+                            <option value="Ganti Oli & Servis">Ganti Oli & Servis</option>
+                            <option value="Perbaikan / Suku Cadang">Perbaikan / Suku Cadang</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-300 mb-1.5">Tanggal Pengerjaan</label>
+                        <input type="date" id="form-date" required class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                </div>
+
+                <!-- Pilihan Jenis Oli (Muncul jika tindakan melibatkan ganti oli) -->
+                <div id="oil-type-wrapper" class="bg-amber-500/10 border border-amber-500/20 rounded-xl p-4 space-y-2.5">
+                    <label class="block text-sm font-semibold text-amber-300">Jenis Oli yang Diganti</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <label class="flex items-center gap-2.5 bg-slate-800 p-3 rounded-xl border border-slate-700 cursor-pointer hover:border-amber-500/60 transition">
+                            <input type="radio" name="oilCategory" value="Oli Mesin" checked class="accent-amber-500">
+                            <span class="text-sm font-medium text-slate-200">Oli Mesin</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 bg-slate-800 p-3 rounded-xl border border-slate-700 cursor-pointer hover:border-amber-500/60 transition">
+                            <input type="radio" name="oilCategory" value="Oli Gardan" class="accent-amber-500">
+                            <span class="text-sm font-medium text-slate-200">Oli Gardan</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 bg-slate-800 p-3 rounded-xl border border-slate-700 cursor-pointer hover:border-amber-500/60 transition">
+                            <input type="radio" name="oilCategory" value="Oli Mesin & Gardan" class="accent-amber-500">
+                            <span class="text-sm font-medium text-slate-200">Keduanya</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Kilometer Saat Ini & Berikutnya -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-300 mb-1.5">Kilometer Saat Ini (km)</label>
+                        <input type="number" id="form-km" required min="0" placeholder="Contoh: 12500" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-500 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-300 mb-1.5">Target KM Berikutnya (Opsional)</label>
+                        <input type="number" id="form-next-km" min="0" placeholder="Contoh: 15000" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-500 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                </div>
+
+                <!-- Tanggal Berikutnya & Biaya -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-300 mb-1.5">Jadwal Berikutnya (Opsional)</label>
+                        <input type="date" id="form-next-date" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-300 mb-1.5">Total Biaya (Rp)</label>
+                        <input type="number" id="form-cost" min="0" placeholder="Contoh: 150000" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-500 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                </div>
+
+                <!-- Nama Bengkel / Merek Oli -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-300 mb-1.5">Bengkel / Merek Oli (Opsional)</label>
+                    <input type="text" id="form-workshop" placeholder="Contoh: AHASS / Shell Helix HX7" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-500 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+
+                <!-- Catatan Detail -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-300 mb-1.5">Catatan / Keterangan</label>
+                    <textarea id="form-notes" rows="3" placeholder="Tuliskan detail pengerjaan, suku cadang yang diganti, dll." class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-500 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+                </div>
+
+                <!-- Tombol Simpan -->
+                <div class="pt-2 flex items-center justify-end gap-3">
+                    <button type="button" onclick="switchTab('dashboard')" class="px-5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">Batal</button>
+                    <button type="submit" class="px-6 py-2.5 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        <span>Simpan Catatan</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+    </main>
+
+    <!-- Modal Tambah Kendaraan Baru -->
+    <div id="modal-add-vehicle" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-white">Tambah Kendaraan Baru</h3>
+                <button onclick="closeAddVehicleModal()" class="text-slate-400 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <form onsubmit="handleAddVehicle(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold text-slate-300 mb-1">Nama Kendaraan</label>
+                    <input type="text" id="new-v-name" required placeholder="Contoh: Honda Vario 160" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-500 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-300 mb-1">Plat Nomor</label>
+                        <input type="text" id="new-v-plate" required placeholder="DA 1234 AB" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-500 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 uppercase">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-300 mb-1">Jenis</label>
+                        <select id="new-v-type" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <option value="Motor">Motor</option>
+                            <option value="Mobil">Mobil</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-300 mb-1">Tahun</label>
+                    <input type="number" id="new-v-year" placeholder="2023" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-500 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-300 mb-1">Pajak Tahunan</label>
+                        <input type="date" id="new-v-tax-date" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-300 mb-1">Pajak 5 Tahunan (STNK)</label>
+                        <input type="date" id="new-v-stnk-date" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeAddVehicleModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Selesai Bayar Pajak -->
+    <div id="modal-pay-tax" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-circle-check text-emerald-400"></i>
+                    Selesai Bayar Pajak
+                </h3>
+                <button onclick="closePayTaxModal()" class="text-slate-400 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <p class="text-sm text-slate-400 mb-4">Catat pembayaran pajak untuk <strong id="pay-tax-vehicle-name" class="text-white"></strong>. Jatuh tempo akan diperpanjang otomatis.</p>
+            <form onsubmit="handlePayTax(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold text-slate-300 mb-1">Jenis Pajak</label>
+                    <select id="pay-tax-type" onchange="updatePayTaxNextDate()" required class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="Pajak Tahunan">Pajak Tahunan (+1 Tahun)</option>
+                        <option value="Pajak 5 Tahunan (Ganti Plat)">Pajak 5 Tahunan / Ganti Plat (+5 Tahun)</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-300 mb-1">Tanggal Bayar</label>
+                        <input type="date" id="pay-tax-date" required class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-300 mb-1">Biaya Pajak (Rp)</label>
+                        <input type="number" id="pay-tax-cost" required min="0" placeholder="Contoh: 350000" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-500 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-300 mb-1">Jatuh Tempo Berikutnya</label>
+                    <input type="date" id="pay-tax-next-date" required class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-300 mb-1">Catatan (Opsional)</label>
+                    <input type="text" id="pay-tax-notes" placeholder="Contoh: Bayar di Samsat / SIGNAL" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-500 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closePayTaxModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-2">
+                        <i class="fa-solid fa-check"></i>
+                        <span>Simpan Pembayaran</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Konfirmasi Hapus Kendaraan -->
+    <div id="modal-delete-vehicle" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl fade-in">
+            <div class="w-12 h-12 rounded-full bg-red-500/15 text-red-400 flex items-center justify-center mx-auto mb-4">
+                <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+            </div>
+            <h3 class="text-lg font-bold text-white text-center">Hapus Kendaraan?</h3>
+            <p class="text-sm text-slate-400 text-center mt-2">
+                Apakah Anda yakin ingin menghapus <strong id="delete-vehicle-name" class="text-white"></strong> beserta seluruh riwayat servisnya?
+            </p>
+            <div class="flex items-center justify-center gap-3 mt-6">
+                <button type="button" onclick="closeDeleteVehicleModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 transition">Batal</button>
+                <button type="button" onclick="confirmDeleteVehicle()" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-500 text-white transition">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900/90 border-t border-slate-800 py-5 mt-auto">
+        <div class="max-w-5xl mx-auto px-4 text-center text-xs text-slate-500">
+            &copy; 2026 Garasi Akram &bull; Data tersimpan otomatis di browser Anda.
+        </div>
+    </footer>
+
+    <!-- Logika JavaScript -->
+    <script>
+        // Data awal (mock data) jika localStorage masih kosong
+        const DEFAULT_DATA = {
+            vehicles: [
+                {
+                    id: 'v1',
+                    name: 'Honda Vario 160',
+                    plate: 'DA 4521 KY',
+                    type: 'Motor',
+                    year: '2023',
+                    currentKm: 12400,
+                    taxDate: '2027-01-10',
+                    stnkDate: '2028-01-10'
+                },
+                {
+                    id: 'v2',
+                    name: 'Toyota Avanza',
+                    plate: 'DA 1890 BC',
+                    type: 'Mobil',
+                    year: '2021',
+                    currentKm: 45200,
+                    taxDate: '2027-06-15',
+                    stnkDate: '2031-06-15'
+                },
+                {
+                    id: 'v3',
+                    name: 'Yamaha NMAX',
+                    plate: 'DA 6678 KL',
+                    type: 'Motor',
+                    year: '2022',
+                    currentKm: 18500,
+                    taxDate: '2026-12-20',
+                    stnkDate: '2027-12-20'
+                }
+            ],
+            records: [
+                {
+                    id: 'r1',
+                    vehicleId: 'v1',
+                    type: 'Ganti Oli',
+                    oilCategory: 'Oli Mesin & Gardan',
+                    date: '2026-10-15',
+                    km: 10000,
+                    nextKm: 12500,
+                    nextDate: '2027-01-15',
+                    cost: 105000,
+                    workshop: 'AHASS - Oli MPX2 & Oli Gear',
+                    notes: 'Ganti oli mesin dan oli gardan rutin serta cek tekanan ban.'
+                },
+                {
+                    id: 'r2',
+                    vehicleId: 'v1',
+                    type: 'Servis Rutin',
+                    oilCategory: null,
+                    date: '2026-08-10',
+                    km: 8000,
+                    nextKm: 12000,
+                    nextDate: '2027-02-10',
+                    cost: 175000,
+                    workshop: 'AHASS Banjarmasin',
+                    notes: 'Pembersihan CVT, ganti kampas rem depan, dan stel rem.'
+                },
+                {
+                    id: 'r3',
+                    vehicleId: 'v2',
+                    type: 'Ganti Oli & Servis',
+                    oilCategory: 'Oli Mesin',
+                    date: '2026-09-20',
+                    km: 40000,
+                    nextKm: 45000,
+                    nextDate: '2027-03-20',
+                    cost: 650000,
+                    workshop: 'Bengkel Resmi Toyota',
+                    notes: 'Ganti oli mesin Shell Helix, filter oli, dan spooring balancing.'
+                }
+            ]
+        };
+
+        let appData = loadData();
+        let currentVehicleId = null;
+        let currentFilter = 'all';
+        let vehicleIdToDelete = null;
+
+        // Muat data dari localStorage atau gunakan data bawaan
+        function loadData() {
+            const saved = localStorage.getItem('autocare_data_v1');
+            if (saved) {
+                try {
+                    return JSON.parse(saved);
+                } catch (e) {
+                    console.error('Gagal memuat data:', e);
+                }
+            }
+            return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        }
+
+        // Simpan data ke localStorage
+        function saveData() {
+            localStorage.setItem('autocare_data_v1', JSON.stringify(appData));
+        }
+
+        // Format tanggal ke bahasa Indonesia
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            const options = { day: 'numeric', month: 'short', year: 'numeric' };
+            return new Date(dateStr).toLocaleDateString('id-ID', options);
+        }
+
+        // Format angka ke Rupiah
+        function formatRupiah(num) {
+            if (!num) return 'Rp 0';
+            return 'Rp ' + Number(num).toLocaleString('id-ID');
+        }
+
+        // Hitung status pengingat pajak berdasarkan tanggal jatuh tempo
+        function getTaxStatus(dateStr) {
+            if (!dateStr) {
+                return { label: 'Belum diatur', badgeClass: 'bg-slate-800 text-slate-400', textClass: 'text-slate-400', daysLeft: null };
+            }
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const due = new Date(dateStr);
+            due.setHours(0, 0, 0, 0);
+            const diffDays = Math.ceil((due - today) / (1000 * 60 * 60 * 24));
+
+            if (diffDays < 0) {
+                return {
+                    label: `Terlambat ${Math.abs(diffDays)} hari`,
+                    badgeClass: 'bg-red-500/20 text-red-400',
+                    textClass: 'text-red-400',
+                    daysLeft: diffDays
+                };
+            } else if (diffDays <= 30) {
+                return {
+                    label: diffDays === 0 ? 'Jatuh tempo hari ini!' : `${diffDays} hari lagi`,
+                    badgeClass: 'bg-amber-500/20 text-amber-300',
+                    textClass: 'text-amber-400',
+                    daysLeft: diffDays
+                };
+            } else {
+                return {
+                    label: `${diffDays} hari lagi`,
+                    badgeClass: 'bg-emerald-500/20 text-emerald-400',
+                    textClass: 'text-emerald-400',
+                    daysLeft: diffDays
+                };
+            }
+        }
+
+        // Tampilkan notifikasi singkat (Toast)
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = message;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Navigasi antar halaman/tab
+        function switchTab(tab) {
+            document.getElementById('view-dashboard').classList.add('hidden');
+            document.getElementById('view-detail').classList.add('hidden');
+            document.getElementById('view-add').classList.add('hidden');
+
+            const navDash = document.getElementById('nav-dashboard');
+            const navAdd = document.getElementById('nav-add');
+
+            navDash.className = 'px-3 sm:px-4 py-2 rounded-xl text-sm font-medium transition flex items-center gap-2 text-slate-400 hover:bg-slate-800 hover:text-slate-100';
+            navAdd.className = 'px-3 sm:px-4 py-2 rounded-xl text-sm font-medium transition flex items-center gap-2 text-slate-400 hover:bg-slate-800 hover:text-slate-100';
+
+            if (tab === 'dashboard') {
+                document.getElementById('view-dashboard').classList.remove('hidden');
+                navDash.className = 'px-3 sm:px-4 py-2 rounded-xl text-sm font-medium transition flex items-center gap-2 bg-amber-500/15 text-amber-400 border border-amber-500/30';
+                renderVehicleGrid();
+            } else if (tab === 'add') {
+                document.getElementById('view-add').classList.remove('hidden');
+                navAdd.className = 'px-3 sm:px-4 py-2 rounded-xl text-sm font-medium transition flex items-center gap-2 bg-amber-500/15 text-amber-400 border border-amber-500/30';
+                populateVehicleSelect();
+                toggleOilSubOptions();
+                document.getElementById('form-date').valueAsDate = new Date();
+            } else if (tab === 'detail') {
+                document.getElementById('view-detail').classList.remove('hidden');
+                navDash.className = 'px-3 sm:px-4 py-2 rounded-xl text-sm font-medium transition flex items-center gap-2 bg-amber-500/15 text-amber-400 border border-amber-500/30';
+            }
+        }
+
+        // Tampilkan atau sembunyikan pilihan jenis oli (Oli Mesin / Oli Gardan / Keduanya)
+        function toggleOilSubOptions() {
+            const typeVal = document.getElementById('form-type').value;
+            const wrapper = document.getElementById('oil-type-wrapper');
+            if (typeVal.toLowerCase().includes('oli')) {
+                wrapper.classList.remove('hidden');
+            } else {
+                wrapper.classList.add('hidden');
+            }
+        }
+
+        // Render Daftar Kendaraan (Halaman Utama)
+        function renderVehicleGrid() {
+            const grid = document.getElementById('vehicle-grid');
+            grid.innerHTML = '';
+
+            if (appData.vehicles.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-12 bg-slate-900 rounded-2xl border border-slate-800 text-slate-400">Belum ada kendaraan. Klik "Tambah Kendaraan" untuk memulai.</div>`;
+                return;
+            }
+
+            appData.vehicles.forEach(v => {
+                // Ambil catatan oli terakhir untuk kendaraan ini
+                const vRecords = appData.records
+                    .filter(r => r.vehicleId === v.id)
+                    .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+                const lastOil = vRecords.find(r => r.type.toLowerCase().includes('oli'));
+                const iconClass = v.type === 'Mobil' ? 'fa-car' : 'fa-motorcycle';
+                const badgeColor = v.type === 'Mobil' ? 'bg-indigo-500/15 text-indigo-300' : 'bg-emerald-500/15 text-emerald-300';
+
+                // Status pengingat oli (berdasarkan tanggal jika ada)
+                let statusHtml = `<span class="text-xs text-slate-500">Belum ada riwayat oli</span>`;
+                if (lastOil) {
+                    statusHtml = `<span class="inline-flex items-center gap-1 text-xs font-medium text-slate-300"><i class="fa-regular fa-calendar text-amber-400"></i> Oli terakhir: ${formatDate(lastOil.date)}</span>`;
+                }
+
+                // Status pengingat pajak tahunan
+                const taxInfo = getTaxStatus(v.taxDate);
+                const taxBadgeHtml = v.taxDate
+                    ? `<div class="mt-3 flex items-center justify-between text-xs bg-slate-800/70 border border-slate-700/60 rounded-xl px-3 py-2">
+                           <span class="text-slate-400 flex items-center gap-1.5"><i class="fa-solid fa-file-invoice-dollar"></i> Pajak</span>
+                           <span class="font-semibold px-2 py-0.5 rounded-md ${taxInfo.badgeClass}">${taxInfo.label}</span>
+                       </div>`
+                    : `<div class="mt-3 flex items-center justify-between text-xs bg-slate-800/70 border border-slate-700/60 rounded-xl px-3 py-2">
+                           <span class="text-slate-400 flex items-center gap-1.5"><i class="fa-solid fa-file-invoice-dollar"></i> Pajak</span>
+                           <span class="text-slate-500">Belum diatur</span>
+                       </div>`;
+
+                const card = document.createElement('div');
+                card.className = 'bg-slate-900 rounded-2xl p-5 border border-slate-800 shadow-lg hover:shadow-amber-500/5 hover:border-amber-500/50 transition cursor-pointer flex flex-col justify-between group';
+                card.onclick = () => openVehicleDetail(v.id);
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-start justify-between mb-4">
+                            <div class="w-12 h-12 rounded-xl bg-slate-800 group-hover:bg-amber-500/15 text-slate-300 group-hover:text-amber-400 flex items-center justify-center transition">
+                                <i class="fa-solid ${iconClass} text-xl"></i>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-semibold px-2.5 py-1 rounded-lg ${badgeColor}">${v.type}</span>
+                                <button type="button" onclick="openDeleteVehicleModal('${v.id}', event)" title="Hapus kendaraan" class="w-7 h-7 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/15 flex items-center justify-center transition">
+                                    <i class="fa-solid fa-trash-can text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <h3 class="text-lg font-bold text-white group-hover:text-amber-400 transition">${v.name}</h3>
+                        <p class="text-sm text-slate-400 font-medium mt-0.5">${v.plate} ${v.year ? '&bull; ' + v.year : ''}</p>
+                        ${taxBadgeHtml}
+                    </div>
+
+                    <div class="mt-4 pt-4 border-t border-slate-800 flex items-center justify-between">
+                        ${statusHtml}
+                        <i class="fa-solid fa-chevron-right text-xs text-slate-500 group-hover:text-amber-400 group-hover:translate-x-1 transition"></i>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // Membuka Halaman Detail Kendaraan
+        function openVehicleDetail(id) {
+            currentVehicleId = id;
+            currentFilter = 'all';
+            const v = appData.vehicles.find(item => item.id === id);
+            if (!v) return;
+
+            const iconClass = v.type === 'Mobil' ? 'fa-car' : 'fa-motorcycle';
+
+            // Render Header Detail (tanpa Odometer saat ini, dengan tombol Hapus)
+            document.getElementById('detail-header').innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <div class="w-16 h-16 rounded-2xl bg-amber-500/15 text-amber-400 border border-amber-500/20 flex items-center justify-center shrink-0">
+                            <i class="fa-solid ${iconClass} text-3xl"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-bold text-white">${v.name}</h2>
+                            <p class="text-sm text-slate-400 font-medium">${v.plate} &bull; ${v.type} ${v.year ? '&bull; Tahun ' + v.year : ''}</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="openDeleteVehicleModal('${v.id}', event)" class="inline-flex items-center justify-center gap-2 text-sm font-medium text-red-400 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 px-4 py-2.5 rounded-xl transition shrink-0">
+                        <i class="fa-solid fa-trash-can"></i>
+                        <span>Hapus Kendaraan</span>
+                    </button>
+                </div>
+            `;
+
+            // Ambil riwayat kendaraan ini
+            const vRecords = appData.records
+                .filter(r => r.vehicleId === v.id)
+                .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            const lastEngineOil = vRecords.find(r =>
+                r.type.toLowerCase().includes('oli') &&
+                (!r.oilCategory || r.oilCategory === 'Oli Mesin' || r.oilCategory === 'Oli Mesin & Gardan')
+            );
+            const lastGearOil = vRecords.find(r =>
+                r.type.toLowerCase().includes('oli') &&
+                (r.oilCategory === 'Oli Gardan' || r.oilCategory === 'Oli Mesin & Gardan')
+            );
+            const lastService = vRecords.find(r => r.type.toLowerCase().includes('servis'));
+
+            // Status pajak tahunan & 5 tahunan
+            const annualTax = getTaxStatus(v.taxDate);
+            const fiveYearTax = getTaxStatus(v.stnkDate);
+
+            // Render Kartu Jadwal Akan Datang (Oli Mesin, Oli Gardan, Servis, & Pajak)
+            document.getElementById('detail-upcoming').className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4';
+            document.getElementById('detail-upcoming').innerHTML = `
+                <div class="bg-gradient-to-br from-blue-600 to-blue-700 text-white rounded-2xl p-5 shadow-sm">
+                    <div class="flex items-center gap-2 text-blue-100 text-xs font-semibold uppercase tracking-wider mb-2">
+                        <i class="fa-solid fa-oil-can"></i> Oli Mesin Berikutnya
+                    </div>
+                    <div class="text-xl font-bold">
+                        ${lastEngineOil && lastEngineOil.nextKm ? lastEngineOil.nextKm.toLocaleString('id-ID') + ' km' : 'Belum dijadwalkan'}
+                    </div>
+                    <p class="text-xs text-blue-100 mt-1.5">
+                        ${lastEngineOil && lastEngineOil.nextDate ? 'Est. tanggal: ' + formatDate(lastEngineOil.nextDate) : (lastEngineOil ? 'Terakhir: ' + formatDate(lastEngineOil.date) : 'Belum ada riwayat')}
+                    </p>
+                </div>
+
+                <div class="bg-gradient-to-br from-amber-500 to-amber-600 text-white rounded-2xl p-5 shadow-sm">
+                    <div class="flex items-center gap-2 text-amber-100 text-xs font-semibold uppercase tracking-wider mb-2">
+                        <i class="fa-solid fa-gears"></i> Oli Gardan Berikutnya
+                    </div>
+                    <div class="text-xl font-bold">
+                        ${lastGearOil && lastGearOil.nextKm ? lastGearOil.nextKm.toLocaleString('id-ID') + ' km' : 'Belum dijadwalkan'}
+                    </div>
+                    <p class="text-xs text-amber-100 mt-1.5">
+                        ${lastGearOil && lastGearOil.nextDate ? 'Est. tanggal: ' + formatDate(lastGearOil.nextDate) : (lastGearOil ? 'Terakhir: ' + formatDate(lastGearOil.date) : 'Belum ada riwayat')}
+                    </p>
+                </div>
+
+                <div class="bg-slate-800 rounded-2xl p-5 border border-slate-700 shadow-sm">
+                    <div class="flex items-center gap-2 text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">
+                        <i class="fa-solid fa-screwdriver-wrench text-amber-400"></i> Servis Berikutnya
+                    </div>
+                    <div class="text-xl font-bold text-white">
+                        ${lastService && lastService.nextKm ? lastService.nextKm.toLocaleString('id-ID') + ' km' : 'Belum dijadwalkan'}
+                    </div>
+                    <p class="text-xs text-slate-400 mt-1.5">
+                        ${lastService && lastService.nextDate ? 'Est. tanggal: ' + formatDate(lastService.nextDate) : 'Terakhir servis: ' + (lastService ? formatDate(lastService.date) : '-')}
+                    </p>
+                </div>
+
+                <div class="bg-slate-800 rounded-2xl p-5 border border-slate-700 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="flex items-center gap-1.5 text-slate-400 text-xs font-semibold uppercase tracking-wider">
+                                <i class="fa-solid fa-file-invoice-dollar text-emerald-400"></i> Pajak Tahunan
+                            </span>
+                            <button type="button" onclick="openEditTaxModal('${v.id}')" class="text-xs font-medium text-amber-400 hover:underline">Ubah</button>
+                        </div>
+                        <div class="text-xl font-bold text-white">
+                            ${v.taxDate ? formatDate(v.taxDate) : 'Belum diatur'}
+                        </div>
+                        <div class="mt-1.5 flex items-center gap-2">
+                            <span class="text-xs font-semibold px-2 py-0.5 rounded-md ${annualTax.badgeClass}">${annualTax.label}</span>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-slate-700 space-y-2">
+                        ${v.stnkDate ? `<p class="text-xs text-slate-400">5 Tahunan: <span class="font-medium text-slate-200">${formatDate(v.stnkDate)}</span> (${fiveYearTax.label})</p>` : ''}
+                        <button type="button" onclick="openPayTaxModal('${v.id}')" class="w-full py-2 px-3 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-circle-check"></i>
+                            <span>Selesai Bayar Pajak</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            updateFilterButtons();
+            renderHistoryList();
+            switchTab('detail');
+        }
+
+        // Filter Riwayat
+        function filterHistory(type) {
+            currentFilter = type;
+            updateFilterButtons();
+            renderHistoryList();
+        }
+
+        function updateFilterButtons() {
+            ['all', 'oli', 'servis', 'pajak'].forEach(f => {
+                const btn = document.getElementById(`filter-${f}`);
+                if (f === currentFilter) {
+                    btn.className = 'px-3 py-1 rounded-lg text-xs font-medium bg-amber-500 text-slate-950';
+                } else {
+                    btn.className = 'px-3 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700';
+                }
+            });
+        }
+
+        // Render Daftar Riwayat
+        function renderHistoryList() {
+            const container = document.getElementById('detail-history-list');
+            let records = appData.records
+                .filter(r => r.vehicleId === currentVehicleId)
+                .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            if (currentFilter === 'oli') {
+                records = records.filter(r => r.type.toLowerCase().includes('oli'));
+            } else if (currentFilter === 'servis') {
+                records = records.filter(r => r.type.toLowerCase().includes('servis'));
+            } else if (currentFilter === 'pajak') {
+                records = records.filter(r => r.type.toLowerCase().includes('pajak'));
+            }
+
+            if (records.length === 0) {
+                container.innerHTML = `<div class="p-8 text-center text-sm text-slate-500">Belum ada riwayat pada kategori ini.</div>`;
+                return;
+            }
+
+            container.innerHTML = records.map(r => {
+                const isOil = r.type.toLowerCase().includes('oli');
+                const isTax = r.type.toLowerCase().includes('pajak');
+                const iconBg = isTax ? 'bg-emerald-500/15 text-emerald-400' : (isOil ? 'bg-amber-500/15 text-amber-400' : 'bg-blue-500/15 text-blue-400');
+                const icon = isTax ? 'fa-file-invoice-dollar' : (isOil ? 'fa-oil-can' : 'fa-wrench');
+                const oilBadge = (isOil && r.oilCategory)
+                    ? `<span class="text-xs bg-amber-500/20 text-amber-300 px-2.5 py-0.5 rounded-md font-semibold">${r.oilCategory}</span>`
+                    : '';
+                const kmBadge = !isTax && r.km
+                    ? `<span class="text-xs bg-slate-800 text-slate-300 border border-slate-700 px-2 py-0.5 rounded-md font-medium">${r.km.toLocaleString('id-ID')} km</span>`
+                    : '';
+
+                return `
+                    <div class="p-5 hover:bg-slate-800/50 transition flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                        <div class="flex items-start gap-4">
+                            <div class="w-10 h-10 rounded-xl ${iconBg} flex items-center justify-center shrink-0 mt-0.5">
+                                <i class="fa-solid ${icon}"></i>
+                            </div>
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h4 class="font-bold text-white">${r.type}</h4>
+                                    ${oilBadge}
+                                    ${kmBadge}
+                                </div>
+                                <p class="text-xs text-slate-400 mt-1">
+                                    <i class="fa-regular fa-calendar mr-1"></i> ${formatDate(r.date)}
+                                    ${r.workshop ? ` &bull; <i class="fa-solid fa-location-dot ml-1 mr-1"></i> ${r.workshop}` : ''}
+                                </p>
+                                ${r.notes ? `<p class="text-sm text-slate-300 mt-2 bg-slate-800/70 p-2.5 rounded-lg border border-slate-700/60">${r.notes}</p>` : ''}
+                            </div>
+                        </div>
+                        <div class="text-left sm:text-right shrink-0 pl-14 sm:pl-0">
+                            <p class="font-bold text-white">${formatRupiah(r.cost)}</p>
+                            ${isTax && r.nextDate ? `<p class="text-xs text-emerald-400 font-medium mt-1">Berikutnya: ${formatDate(r.nextDate)}</p>` : ''}
+                            ${!isTax && r.nextKm ? `<p class="text-xs text-amber-400 font-medium mt-1">Berikutnya: ${r.nextKm.toLocaleString('id-ID')} km</p>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Menuju Form Tambah dengan kendaraan yang sedang dilihat terpilih otomatis
+        function goToAddServiceForCurrent() {
+            switchTab('add');
+            if (currentVehicleId) {
+                document.getElementById('form-vehicle').value = currentVehicleId;
+            }
+        }
+
+        // Isi Dropdown Kendaraan di Form Halaman 2
+        function populateVehicleSelect() {
+            const select = document.getElementById('form-vehicle');
+            select.innerHTML = appData.vehicles.map(v =>
+                `<option value="${v.id}">${v.name} (${v.plate})</option>`
+            ).join('');
+        }
+
+        // Simpan Catatan Ganti Oli / Servis Baru
+        function handleSaveService(e) {
+            e.preventDefault();
+
+            const vehicleId = document.getElementById('form-vehicle').value;
+            const type = document.getElementById('form-type').value;
+            const isOil = type.toLowerCase().includes('oli');
+            const selectedOilRadio = document.querySelector('input[name="oilCategory"]:checked');
+            const oilCategory = isOil && selectedOilRadio ? selectedOilRadio.value : null;
+
+            const date = document.getElementById('form-date').value;
+            const km = parseInt(document.getElementById('form-km').value, 10);
+            const nextKmVal = document.getElementById('form-next-km').value;
+            const nextDate = document.getElementById('form-next-date').value;
+            const costVal = document.getElementById('form-cost').value;
+            const workshop = document.getElementById('form-workshop').value.trim();
+            const notes = document.getElementById('form-notes').value.trim();
+
+            const newRecord = {
+                id: 'r_' + Date.now(),
+                vehicleId,
+                type,
+                oilCategory,
+                date,
+                km,
+                nextKm: nextKmVal ? parseInt(nextKmVal, 10) : null,
+                nextDate: nextDate || null,
+                cost: costVal ? parseInt(costVal, 10) : 0,
+                workshop,
+                notes
+            };
+
+            appData.records.push(newRecord);
+
+            // Perbarui KM kendaraan jika KM baru lebih besar
+            const vehicle = appData.vehicles.find(v => v.id === vehicleId);
+            if (vehicle && km > vehicle.currentKm) {
+                vehicle.currentKm = km;
+            }
+
+            saveData();
+            document.getElementById('service-form').reset();
+            showToast('Catatan servis berhasil disimpan!');
+            openVehicleDetail(vehicleId);
+        }
+
+        // Modal Tambah Kendaraan
+        function openAddVehicleModal() {
+            document.getElementById('modal-add-vehicle').classList.remove('hidden');
+        }
+        function closeAddVehicleModal() {
+            document.getElementById('modal-add-vehicle').classList.add('hidden');
+        }
+        function handleAddVehicle(e) {
+            e.preventDefault();
+            const name = document.getElementById('new-v-name').value.trim();
+            const plate = document.getElementById('new-v-plate').value.trim().toUpperCase();
+            const type = document.getElementById('new-v-type').value;
+            const year = document.getElementById('new-v-year').value.trim();
+            const taxDate = document.getElementById('new-v-tax-date').value || null;
+            const stnkDate = document.getElementById('new-v-stnk-date').value || null;
+
+            appData.vehicles.push({
+                id: 'v_' + Date.now(),
+                name, plate, type, year, currentKm: 0, taxDate, stnkDate
+            });
+
+            saveData();
+            e.target.reset();
+            closeAddVehicleModal();
+            showToast('Kendaraan baru ditambahkan!');
+            renderVehicleGrid();
+        }
+
+        // Modal Konfirmasi Hapus Kendaraan
+        function openDeleteVehicleModal(id, event) {
+            if (event) event.stopPropagation();
+            const v = appData.vehicles.find(item => item.id === id);
+            if (!v) return;
+            vehicleIdToDelete = id;
+            document.getElementById('delete-vehicle-name').textContent = v.name;
+            document.getElementById('modal-delete-vehicle').classList.remove('hidden');
+        }
+
+        function closeDeleteVehicleModal() {
+            vehicleIdToDelete = null;
+            document.getElementById('modal-delete-vehicle').classList.add('hidden');
+        }
+
+        function confirmDeleteVehicle() {
+            if (!vehicleIdToDelete) return;
+            appData.vehicles = appData.vehicles.filter(v => v.id !== vehicleIdToDelete);
+            appData.records = appData.records.filter(r => r.vehicleId !== vehicleIdToDelete);
+            saveData();
+            closeDeleteVehicleModal();
+            showToast('Kendaraan berhasil dihapus!');
+            currentVehicleId = null;
+            switchTab('dashboard');
+        }
+
+        // Modal Edit Pengingat Pajak
+        function openEditTaxModal(id) {
+            const v = appData.vehicles.find(item => item.id === id);
+            if (!v) return;
+            document.getElementById('edit-tax-vehicle-name').textContent = v.name;
+            document.getElementById('edit-tax-date').value = v.taxDate || '';
+            document.getElementById('edit-stnk-date').value = v.stnkDate || '';
+            document.getElementById('modal-edit-tax').classList.remove('hidden');
+        }
+
+        function closeEditTaxModal() {
+            document.getElementById('modal-edit-tax').classList.add('hidden');
+        }
+
+        function handleSaveTax(e) {
+            e.preventDefault();
+            const v = appData.vehicles.find(item => item.id === currentVehicleId);
+            if (!v) return;
+            v.taxDate = document.getElementById('edit-tax-date').value || null;
+            v.stnkDate = document.getElementById('edit-stnk-date').value || null;
+            saveData();
+            closeEditTaxModal();
+            showToast('Pengingat pajak berhasil diperbarui!');
+            openVehicleDetail(currentVehicleId);
+        }
+
+        // Modal Selesai Bayar Pajak
+        function addYearsToDateStr(dateStr, years) {
+            const base = dateStr ? new Date(dateStr) : new Date();
+            base.setFullYear(base.getFullYear() + years);
+            return base.toISOString().split('T')[0];
+        }
+
+        function updatePayTaxNextDate() {
+            const v = appData.vehicles.find(item => item.id === currentVehicleId);
+            if (!v) return;
+            const taxType = document.getElementById('pay-tax-type').value;
+            const nextInput = document.getElementById('pay-tax-next-date');
+            if (taxType.includes('5 Tahunan')) {
+                nextInput.value = addYearsToDateStr(v.stnkDate || v.taxDate, 5);
+            } else {
+                nextInput.value = addYearsToDateStr(v.taxDate, 1);
+            }
+        }
+
+        function openPayTaxModal(id) {
+            const v = appData.vehicles.find(item => item.id === id);
+            if (!v) return;
+            document.getElementById('pay-tax-vehicle-name').textContent = v.name;
+            document.getElementById('pay-tax-type').value = 'Pajak Tahunan';
+            document.getElementById('pay-tax-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('pay-tax-cost').value = '';
+            document.getElementById('pay-tax-notes').value = '';
+            updatePayTaxNextDate();
+            document.getElementById('modal-pay-tax').classList.remove('hidden');
+        }
+
+        function closePayTaxModal() {
+            document.getElementById('modal-pay-tax').classList.add('hidden');
+        }
+
+        function handlePayTax(e) {
+            e.preventDefault();
+            const v = appData.vehicles.find(item => item.id === currentVehicleId);
+            if (!v) return;
+
+            const taxType = document.getElementById('pay-tax-type').value;
+            const payDate = document.getElementById('pay-tax-date').value;
+            const costVal = document.getElementById('pay-tax-cost').value;
+            const nextDate = document.getElementById('pay-tax-next-date').value;
+            const notes = document.getElementById('pay-tax-notes').value.trim();
+
+            if (taxType.includes('5 Tahunan')) {
+                v.stnkDate = nextDate;
+                v.taxDate = addYearsToDateStr(payDate, 1);
+            } else {
+                v.taxDate = nextDate;
+            }
+
+            appData.records.push({
+                id: 'r_' + Date.now(),
+                vehicleId: v.id,
+                type: taxType,
+                oilCategory: null,
+                date: payDate,
+                km: 0,
+                nextKm: null,
+                nextDate: nextDate,
+                cost: costVal ? parseInt(costVal, 10) : 0,
+                workshop: 'Samsat / Pembayaran Pajak',
+                notes: notes || `Pembayaran ${taxType} selesai.`
+            });
+
+            saveData();
+            closePayTaxModal();
+            showToast('Pembayaran pajak berhasil dicatat!');
+            openVehicleDetail(v.id);
+        }
+
+        // Inisialisasi saat halaman dimuat
+        window.onload = function() {
+            renderVehicleGrid();
+        };
+    </script>
+</body>
+</html>
