@@ -25,6 +25,35 @@
             background-color: #0f172a;
             background-image: none;
         }
+        /* Variabel warna untuk SVG Figural adaptif Light/Dark Mode */
+        :root {
+            --svg-bg: #f8fafc;
+            --svg-frame: #0f172a;
+            --svg-stroke: #0f172a;
+            --svg-fill-solid: #0f172a;
+            --svg-fill-gray: #94a3b8;
+            --svg-fill-white: #ffffff;
+            --svg-accent: #2563eb;
+            --svg-grid: #cbd5e1;
+        }
+        html.dark {
+            --svg-bg: #0f172a;
+            --svg-frame: #cbd5e1;
+            --svg-stroke: #f8fafc;
+            --svg-fill-solid: #f8fafc;
+            --svg-fill-gray: #64748b;
+            --svg-fill-white: #1e293b;
+            --svg-accent: #38bdf8;
+            --svg-grid: #334155;
+        }
+        .fig-svg {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 0.75rem;
+            background-color: var(--svg-bg);
+            transition: background-color 0.2s ease;
+        }
         /* Custom scrollbar for question grid */
         .custom-scroll::-webkit-scrollbar {
             width: 6px;
@@ -232,9 +261,12 @@
                     </div>
 
                     <!-- Question Text -->
-                    <div id="q-text" class="text-slate-800 dark:text-slate-100 text-base sm:text-lg leading-relaxed font-medium mb-6">
+                    <div id="q-text" class="text-slate-800 dark:text-slate-100 text-base sm:text-lg leading-relaxed font-medium mb-4">
                         Loading...
                     </div>
+
+                    <!-- Stimulus SVG Figural (hanya tampil pada soal figural) -->
+                    <div id="q-stimulus" class="hidden mb-6 p-3 sm:p-4 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700"></div>
 
                     <!-- Options -->
                     <div id="q-options" class="space-y-3 mt-auto">
@@ -342,6 +374,298 @@
     </main>
 
     <script>
+        // ============================================================
+        // SVG GENERATOR VEKTOR PRESISI UNTUK SOAL FIGURAL (NO. 56-65)
+        // ============================================================
+        const hatchPatternDef = (id, angle = 45, spacing = 7) => `
+            <defs>
+                <pattern id="${id}" width="${spacing}" height="${spacing}" patternUnits="userSpaceOnUse" patternTransform="rotate(${angle})">
+                    <line x1="0" y1="0" x2="0" y2="${spacing}" stroke="var(--svg-stroke)" stroke-width="2" />
+                </pattern>
+            </defs>
+        `;
+
+        function drawArrowAndDots(rotationDeg, dotCount) {
+            const dotCoords = [[20, 20], [80, 20], [80, 80], [20, 80], [50, 86]];
+            let dots = '';
+            for (let i = 0; i < dotCount; i++) {
+                dots += `<circle cx="${dotCoords[i][0]}" cy="${dotCoords[i][1]}" r="5.5" fill="var(--svg-fill-solid)" />`;
+            }
+            return `
+                <g transform="rotate(${rotationDeg} 50 50)">
+                    <line x1="50" y1="74" x2="50" y2="28" stroke="var(--svg-stroke)" stroke-width="4.5" stroke-linecap="round"/>
+                    <polygon points="50,18 39,34 61,34" fill="var(--svg-fill-solid)"/>
+                </g>
+                ${dots}
+            `;
+        }
+
+        function drawPolygonWithHatch(sides, hatchAngle, patternId, rotOffset = -90) {
+            const cx = 50, cy = 50, r = 32;
+            const pts = [];
+            for (let i = 0; i < sides; i++) {
+                const rad = (rotOffset + (i * 360) / sides) * (Math.PI / 180);
+                pts.push(`${(cx + r * Math.cos(rad)).toFixed(2)},${(cy + r * Math.sin(rad)).toFixed(2)}`);
+            }
+            return `
+                ${hatchPatternDef(patternId, hatchAngle, 8)}
+                <polygon points="${pts.join(' ')}" fill="url(#${patternId})" stroke="var(--svg-stroke)" stroke-width="3" stroke-linejoin="round"/>
+            `;
+        }
+
+        function drawShapeColor(shape, colorKey) {
+            const fillMap = {
+                white: 'var(--svg-fill-white)',
+                gray: 'var(--svg-fill-gray)',
+                black: 'var(--svg-fill-solid)'
+            };
+            const fill = fillMap[colorKey];
+            if (shape === 'circle') {
+                return `<circle cx="50" cy="50" r="28" fill="${fill}" stroke="var(--svg-stroke)" stroke-width="3.5"/>`;
+            } else if (shape === 'triangle') {
+                return `<polygon points="50,20 80,76 20,76" fill="${fill}" stroke="var(--svg-stroke)" stroke-width="3.5" stroke-linejoin="round"/>`;
+            } else {
+                return `<rect x="24" y="24" width="52" height="52" rx="4" fill="${fill}" stroke="var(--svg-stroke)" stroke-width="3.5"/>`;
+            }
+        }
+
+        function drawLinesCell(features) {
+            let els = '';
+            if (features.includes('V')) els += `<line x1="50" y1="16" x2="50" y2="84" stroke="var(--svg-stroke)" stroke-width="4.5" stroke-linecap="round"/>`;
+            if (features.includes('H')) els += `<line x1="16" y1="50" x2="84" y2="50" stroke="var(--svg-stroke)" stroke-width="4.5" stroke-linecap="round"/>`;
+            if (features.includes('D1')) els += `<line x1="20" y1="20" x2="80" y2="80" stroke="var(--svg-stroke)" stroke-width="4.5" stroke-linecap="round"/>`;
+            if (features.includes('D2')) els += `<line x1="80" y1="20" x2="20" y2="80" stroke="var(--svg-stroke)" stroke-width="4.5" stroke-linecap="round"/>`;
+            return els;
+        }
+
+        function drawAsymmetricF(flipped = false, filled = false) {
+            const fill = filled ? 'var(--svg-fill-solid)' : 'var(--svg-fill-white)';
+            const tx = flipped ? 'transform="translate(100,0) scale(-1,1)"' : '';
+            return `
+                <g ${tx}>
+                    <path d="M 32 18 H 72 V 32 H 48 V 45 H 66 V 58 H 48 V 82 H 32 Z"
+                          fill="${fill}" stroke="var(--svg-stroke)" stroke-width="3" stroke-linejoin="round"/>
+                    <circle cx="62" cy="72" r="5" fill="${filled ? 'var(--svg-fill-white)' : 'var(--svg-fill-solid)'}" stroke="var(--svg-stroke)" stroke-width="2"/>
+                </g>
+            `;
+        }
+
+        function drawCornerTriangle(cornerIdx) {
+            // 0: kiri atas, 1: kanan atas, 2: kanan bawah, 3: kiri bawah
+            const pos = [[24, 24], [76, 24], [76, 76], [24, 76]][cornerIdx % 4];
+            return `
+                <rect x="16" y="16" width="68" height="68" rx="6" fill="none" stroke="var(--svg-grid)" stroke-width="2" stroke-dasharray="4,4"/>
+                <polygon points="${pos[0]},${pos[1]-10} ${pos[0]+10},${pos[1]+8} ${pos[0]-10},${pos[1]+8}" fill="var(--svg-fill-solid)" stroke="var(--svg-stroke)" stroke-width="2"/>
+            `;
+        }
+
+        function drawDotsCount(n) {
+            const maps = {
+                1: [[50, 50]],
+                2: [[34, 50], [66, 50]],
+                3: [[50, 32], [32, 66], [68, 66]],
+                4: [[32, 32], [68, 32], [32, 68], [68, 68]],
+                5: [[30, 30], [70, 30], [50, 50], [30, 70], [70, 70]],
+                6: [[32, 28], [68, 28], [32, 50], [68, 50], [32, 72], [68, 72]],
+                7: [[30, 26], [70, 26], [30, 50], [50, 50], [70, 50], [30, 74], [70, 74]],
+                8: [[28, 26], [50, 26], [72, 26], [28, 50], [72, 50], [28, 74], [50, 74], [72, 74]]
+            };
+            const pts = maps[n] || maps[1];
+            return pts.map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="7.5" fill="var(--svg-fill-solid)"/>`).join('');
+        }
+
+        function wrapBox(content, x = 0, y = 0, isQuestionMark = false) {
+            return `
+                <g transform="translate(${x}, ${y})">
+                    <rect x="2" y="2" width="96" height="96" rx="10"
+                          fill="var(--svg-bg)"
+                          stroke="${isQuestionMark ? 'var(--svg-accent)' : 'var(--svg-frame)'}"
+                          stroke-width="2.5"
+                          ${isQuestionMark ? 'stroke-dasharray="6,4"' : ''}/>
+                    ${content}
+                </g>
+            `;
+        }
+
+        const wrapOptionSvg = (inner) => `<svg class="fig-svg max-w-[84px]" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+
+        // Mapping stimulus & opsi SVG presisi untuk soal figural nomor 56–65
+        const figuralVisuals = {
+            56: {
+                stimulus: `<svg class="fig-svg max-w-2xl mx-auto" viewBox="0 0 560 112" xmlns="http://www.w3.org/2000/svg">
+                    ${wrapBox(drawArrowAndDots(0, 0), 6, 6)}
+                    <text x="115" y="61" font-size="20" font-weight="bold" fill="var(--svg-frame)" text-anchor="middle">→</text>
+                    ${wrapBox(drawArrowAndDots(90, 0), 124, 6)}
+                    <text x="233" y="61" font-size="20" font-weight="bold" fill="var(--svg-frame)" text-anchor="middle">→</text>
+                    ${wrapBox(drawArrowAndDots(180, 1), 242, 6)}
+                    <text x="351" y="61" font-size="20" font-weight="bold" fill="var(--svg-frame)" text-anchor="middle">→</text>
+                    ${wrapBox(drawArrowAndDots(270, 1), 360, 6)}
+                    <text x="469" y="61" font-size="20" font-weight="bold" fill="var(--svg-frame)" text-anchor="middle">→</text>
+                    ${wrapBox('<text x="50" y="64" font-size="40" font-weight="800" fill="var(--svg-accent)" text-anchor="middle">?</text>', 478, 6, true)}
+                </svg>`,
+                optSvgs: [
+                    wrapOptionSvg(drawArrowAndDots(0, 2)),
+                    wrapOptionSvg(drawArrowAndDots(180, 2)),
+                    wrapOptionSvg(drawArrowAndDots(0, 3)),
+                    wrapOptionSvg(drawArrowAndDots(90, 2)),
+                    wrapOptionSvg(drawArrowAndDots(180, 1))
+                ]
+            },
+            57: {
+                stimulus: `<svg class="fig-svg max-w-2xl mx-auto" viewBox="0 0 560 112" xmlns="http://www.w3.org/2000/svg">
+                    ${wrapBox(drawCornerTriangle(0), 6, 6)}
+                    <text x="115" y="61" font-size="20" font-weight="bold" fill="var(--svg-frame)" text-anchor="middle">→</text>
+                    ${wrapBox(drawCornerTriangle(1), 124, 6)}
+                    <text x="233" y="61" font-size="20" font-weight="bold" fill="var(--svg-frame)" text-anchor="middle">→</text>
+                    ${wrapBox(drawCornerTriangle(2), 242, 6)}
+                    <text x="351" y="61" font-size="20" font-weight="bold" fill="var(--svg-frame)" text-anchor="middle">→</text>
+                    ${wrapBox(drawCornerTriangle(3), 360, 6)}
+                    <text x="469" y="61" font-size="20" font-weight="bold" fill="var(--svg-frame)" text-anchor="middle">→</text>
+                    ${wrapBox('<text x="50" y="60" font-size="22" font-weight="800" fill="var(--svg-accent)" text-anchor="middle">Ke-6?</text>', 478, 6, true)}
+                </svg>`,
+                optSvgs: [
+                    wrapOptionSvg(drawCornerTriangle(0)),
+                    wrapOptionSvg(drawCornerTriangle(1)),
+                    wrapOptionSvg(drawCornerTriangle(2)),
+                    wrapOptionSvg(drawCornerTriangle(3)),
+                    wrapOptionSvg(`<rect x="16" y="16" width="68" height="68" rx="6" fill="none" stroke="var(--svg-grid)" stroke-width="2" stroke-dasharray="4,4"/><polygon points="50,40 60,58 40,58" fill="var(--svg-fill-solid)"/>`)
+                ]
+            },
+            58: {
+                stimulus: `<svg class="fig-svg max-w-2xl mx-auto" viewBox="0 0 560 112" xmlns="http://www.w3.org/2000/svg">
+                    ${wrapBox(drawShapeColor('square', 'white'), 6, 6)}
+                    <text x="115" y="61" font-size="20" font-weight="bold" fill="var(--svg-frame)" text-anchor="middle">→</text>
+                    ${wrapBox(drawShapeColor('square', 'gray'), 124, 6)}
+                    <text x="233" y="61" font-size="20" font-weight="bold" fill="var(--svg-frame)" text-anchor="middle">→</text>
+                    ${wrapBox(drawShapeColor('square', 'black'), 242, 6)}
+                    <text x="351" y="61" font-size="20" font-weight="bold" fill="var(--svg-frame)" text-anchor="middle">→</text>
+                    ${wrapBox(drawShapeColor('square', 'white'), 360, 6)}
+                    <text x="469" y="61" font-size="20" font-weight="bold" fill="var(--svg-frame)" text-anchor="middle">→</text>
+                    ${wrapBox('<text x="50" y="60" font-size="22" font-weight="800" fill="var(--svg-accent)" text-anchor="middle">Ke-8?</text>', 478, 6, true)}
+                </svg>`,
+                optSvgs: [
+                    wrapOptionSvg(drawShapeColor('square', 'white')),
+                    wrapOptionSvg(drawShapeColor('square', 'gray')),
+                    wrapOptionSvg(drawShapeColor('square', 'black')),
+                    wrapOptionSvg(`${hatchPatternDef('f58_oD', 45, 7)}<rect x="24" y="24" width="52" height="52" rx="4" fill="url(#f58_oD)" stroke="var(--svg-stroke)" stroke-width="3.5"/>`),
+                    wrapOptionSvg(`<rect x="24" y="24" width="26" height="52" fill="var(--svg-fill-solid)"/><rect x="24" y="24" width="52" height="52" rx="4" fill="none" stroke="var(--svg-stroke)" stroke-width="3.5"/>`)
+                ]
+            },
+            59: {
+                stimulus: `<svg class="fig-svg max-w-2xl mx-auto" viewBox="0 0 560 112" xmlns="http://www.w3.org/2000/svg">
+                    ${wrapBox(`<circle cx="50" cy="50" r="32" fill="none" stroke="var(--svg-stroke)" stroke-width="3"/><line x1="50" y1="18" x2="50" y2="82" stroke="var(--svg-stroke)" stroke-width="3"/>`, 6, 6)}
+                    <text x="115" y="61" font-size="20" font-weight="bold" fill="var(--svg-frame)" text-anchor="middle">→</text>
+                    ${wrapBox(`<circle cx="50" cy="50" r="32" fill="none" stroke="var(--svg-stroke)" stroke-width="3"/><line x1="42" y1="20" x2="42" y2="80" stroke="var(--svg-stroke)" stroke-width="3"/><line x1="58" y1="20" x2="58" y2="80" stroke="var(--svg-stroke)" stroke-width="3"/>`, 124, 6)}
+                    <text x="233" y="61" font-size="20" font-weight="bold" fill="var(--svg-frame)" text-anchor="middle">→</text>
+                    ${wrapBox(`<circle cx="50" cy="50" r="32" fill="none" stroke="var(--svg-stroke)" stroke-width="3"/><text x="50" y="57" font-size="20" font-weight="bold" fill="var(--svg-stroke)" text-anchor="middle">4</text>`, 242, 6)}
+                    <text x="351" y="61" font-size="20" font-weight="bold" fill="var(--svg-frame)" text-anchor="middle">→</text>
+                    ${wrapBox(`<circle cx="50" cy="50" r="32" fill="none" stroke="var(--svg-stroke)" stroke-width="3"/><text x="50" y="57" font-size="20" font-weight="bold" fill="var(--svg-stroke)" text-anchor="middle">8</text>`, 360, 6)}
+                    <text x="469" y="61" font-size="20" font-weight="bold" fill="var(--svg-frame)" text-anchor="middle">→</text>
+                    ${wrapBox('<text x="50" y="64" font-size="40" font-weight="800" fill="var(--svg-accent)" text-anchor="middle">?</text>', 478, 6, true)}
+                </svg>`
+            },
+            60: {
+                stimulus: `<svg class="fig-svg max-w-2xl mx-auto" viewBox="0 0 476 112" xmlns="http://www.w3.org/2000/svg">
+                    ${wrapBox(drawPolygonWithHatch(4, 45, 'f60_s1', -45), 6, 6)}
+                    <text x="116" y="62" font-size="26" font-weight="bold" fill="var(--svg-frame)" text-anchor="middle">:</text>
+                    ${wrapBox(drawPolygonWithHatch(8, 90, 'f60_s2'), 126, 6)}
+                    <text x="238" y="62" font-size="26" font-weight="bold" fill="var(--svg-accent)" text-anchor="middle">::</text>
+                    ${wrapBox(drawPolygonWithHatch(3, 0, 'f60_s3'), 250, 6)}
+                    <text x="360" y="62" font-size="26" font-weight="bold" fill="var(--svg-frame)" text-anchor="middle">:</text>
+                    ${wrapBox('<text x="50" y="64" font-size="40" font-weight="800" fill="var(--svg-accent)" text-anchor="middle">?</text>', 370, 6, true)}
+                </svg>`,
+                optSvgs: [
+                    wrapOptionSvg(`<polygon points="50,18 76,78 24,78" fill="none" stroke="var(--svg-stroke)" stroke-width="3.5"/>`),
+                    wrapOptionSvg(drawPolygonWithHatch(6, 45, 'f60_oB')),
+                    wrapOptionSvg(drawPolygonWithHatch(4, 45, 'f60_oC', -45)),
+                    wrapOptionSvg(`<circle cx="50" cy="50" r="30" fill="none" stroke="var(--svg-stroke)" stroke-width="3.5"/>`),
+                    wrapOptionSvg(drawPolygonWithHatch(5, 45, 'f60_oE'))
+                ]
+            },
+            61: {
+                stimulus: `<svg class="fig-svg max-w-2xl mx-auto" viewBox="0 0 476 112" xmlns="http://www.w3.org/2000/svg">
+                    ${wrapBox(`<circle cx="50" cy="50" r="34" fill="var(--svg-fill-white)" stroke="var(--svg-stroke)" stroke-width="3.5"/><circle cx="50" cy="50" r="8" fill="var(--svg-fill-solid)"/>`, 6, 6)}
+                    <text x="116" y="62" font-size="26" font-weight="bold" fill="var(--svg-frame)" text-anchor="middle">:</text>
+                    ${wrapBox(`<circle cx="50" cy="50" r="20" fill="var(--svg-fill-solid)" stroke="var(--svg-stroke)" stroke-width="3"/><circle cx="50" cy="50" r="5" fill="var(--svg-fill-white)"/>`, 126, 6)}
+                    <text x="238" y="62" font-size="26" font-weight="bold" fill="var(--svg-accent)" text-anchor="middle">::</text>
+                    ${wrapBox(`<rect x="16" y="16" width="68" height="68" rx="4" fill="var(--svg-fill-white)" stroke="var(--svg-stroke)" stroke-width="3.5"/><line x1="28" y1="50" x2="72" y2="50" stroke="var(--svg-fill-solid)" stroke-width="5"/>`, 250, 6)}
+                    <text x="360" y="62" font-size="26" font-weight="bold" fill="var(--svg-frame)" text-anchor="middle">:</text>
+                    ${wrapBox('<text x="50" y="64" font-size="40" font-weight="800" fill="var(--svg-accent)" text-anchor="middle">?</text>', 370, 6, true)}
+                </svg>`
+            },
+            62: {
+                stimulus: `<svg class="fig-svg max-w-2xl mx-auto" viewBox="0 0 476 112" xmlns="http://www.w3.org/2000/svg">
+                    ${wrapBox(drawArrowAndDots(0, 0), 6, 6)}
+                    <text x="116" y="62" font-size="26" font-weight="bold" fill="var(--svg-frame)" text-anchor="middle">:</text>
+                    ${wrapBox(drawArrowAndDots(180, 0), 126, 6)}
+                    <text x="238" y="62" font-size="26" font-weight="bold" fill="var(--svg-accent)" text-anchor="middle">::</text>
+                    ${wrapBox(`<text x="50" y="68" font-size="54" font-weight="800" fill="var(--svg-fill-solid)" text-anchor="middle">M</text>`, 250, 6)}
+                    <text x="360" y="62" font-size="26" font-weight="bold" fill="var(--svg-frame)" text-anchor="middle">:</text>
+                    ${wrapBox('<text x="50" y="64" font-size="40" font-weight="800" fill="var(--svg-accent)" text-anchor="middle">?</text>', 370, 6, true)}
+                </svg>`
+            },
+            63: {
+                stimulus: `<svg class="fig-svg max-w-xs mx-auto" viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg">
+                    ${wrapBox(drawShapeColor('circle', 'white'), 6, 6)}
+                    ${wrapBox(drawShapeColor('triangle', 'gray'), 110, 6)}
+                    ${wrapBox(drawShapeColor('square', 'black'), 214, 6)}
+                    ${wrapBox(drawShapeColor('square', 'gray'), 6, 110)}
+                    ${wrapBox(drawShapeColor('circle', 'black'), 110, 110)}
+                    ${wrapBox(drawShapeColor('triangle', 'white'), 214, 110)}
+                    ${wrapBox(drawShapeColor('triangle', 'white'), 6, 214)}
+                    ${wrapBox(drawShapeColor('square', 'black'), 110, 214)}
+                    ${wrapBox('<text x="50" y="64" font-size="44" font-weight="800" fill="var(--svg-accent)" text-anchor="middle">?</text>', 214, 214, true)}
+                </svg>`,
+                optSvgs: [
+                    wrapOptionSvg(drawShapeColor('circle', 'gray')),
+                    wrapOptionSvg(drawShapeColor('circle', 'white')),
+                    wrapOptionSvg(drawShapeColor('square', 'gray')),
+                    wrapOptionSvg(drawShapeColor('triangle', 'black')),
+                    wrapOptionSvg(drawShapeColor('circle', 'black'))
+                ]
+            },
+            64: {
+                stimulus: `<svg class="fig-svg max-w-xs mx-auto" viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg">
+                    ${wrapBox(drawDotsCount(1), 6, 6)}
+                    ${wrapBox(drawDotsCount(2), 110, 6)}
+                    ${wrapBox(drawDotsCount(3), 214, 6)}
+                    ${wrapBox(drawDotsCount(2), 6, 110)}
+                    ${wrapBox(drawDotsCount(3), 110, 110)}
+                    ${wrapBox(drawDotsCount(4), 214, 110)}
+                    ${wrapBox(drawDotsCount(3), 6, 214)}
+                    ${wrapBox(drawDotsCount(4), 110, 214)}
+                    ${wrapBox('<text x="50" y="64" font-size="44" font-weight="800" fill="var(--svg-accent)" text-anchor="middle">?</text>', 214, 214, true)}
+                </svg>`,
+                optSvgs: [
+                    wrapOptionSvg(drawDotsCount(4)),
+                    wrapOptionSvg(drawDotsCount(5)),
+                    wrapOptionSvg(drawDotsCount(6)),
+                    wrapOptionSvg(drawDotsCount(7)),
+                    wrapOptionSvg(drawDotsCount(8))
+                ]
+            },
+            65: {
+                stimulus: `<svg class="fig-svg max-w-xs mx-auto" viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg">
+                    ${wrapBox(drawPolygonWithHatch(3, 0, 'f65_1'), 6, 6)}
+                    ${wrapBox(drawPolygonWithHatch(4, 45, 'f65_2', -45), 110, 6)}
+                    ${wrapBox(drawPolygonWithHatch(5, 90, 'f65_3'), 214, 6)}
+                    ${wrapBox(drawPolygonWithHatch(4, 45, 'f65_4', -45), 6, 110)}
+                    ${wrapBox(drawPolygonWithHatch(5, 90, 'f65_5'), 110, 110)}
+                    ${wrapBox('<text x="50" y="64" font-size="44" font-weight="800" fill="var(--svg-accent)" text-anchor="middle">?</text>', 214, 110, true)}
+                    ${wrapBox(drawPolygonWithHatch(5, 90, 'f65_6'), 6, 214)}
+                    ${wrapBox(drawPolygonWithHatch(6, 135, 'f65_7'), 110, 214)}
+                    ${wrapBox(drawPolygonWithHatch(7, 180, 'f65_8'), 214, 214)}
+                </svg>`,
+                optSvgs: [
+                    wrapOptionSvg(drawPolygonWithHatch(3, 0, 'f65_oA')),
+                    wrapOptionSvg(drawPolygonWithHatch(4, 45, 'f65_oB', -45)),
+                    wrapOptionSvg(drawPolygonWithHatch(5, 90, 'f65_oC')),
+                    wrapOptionSvg(drawPolygonWithHatch(6, 135, 'f65_oD')),
+                    wrapOptionSvg(drawPolygonWithHatch(7, 180, 'f65_oE'))
+                ]
+            }
+        };
+
         // ============================================================
         // FULL 110 QUESTIONS DATA (TWK 1-30, TIU 31-65, TKP 66-110)
         // ============================================================
@@ -582,6 +906,17 @@
             document.getElementById("q-cat-badge").textContent = q.cat;
             document.getElementById("q-text").textContent = q.q;
 
+            // Tampilkan stimulus SVG jika soal termasuk Figural (56-65)
+            const stimContainer = document.getElementById("q-stimulus");
+            const visual = figuralVisuals[q.no];
+            if (visual && visual.stimulus) {
+                stimContainer.innerHTML = visual.stimulus;
+                stimContainer.classList.remove("hidden");
+            } else {
+                stimContainer.innerHTML = "";
+                stimContainer.classList.add("hidden");
+            }
+
             // Update Type Badge Color
             const typeBadge = document.getElementById("q-type-badge");
             if (q.type === "TWK") {
@@ -603,18 +938,34 @@
             // Render Options
             const optsContainer = document.getElementById("q-options");
             optsContainer.innerHTML = "";
+            const hasOptSvgs = visual && visual.optSvgs && visual.optSvgs.length === 5;
+            optsContainer.className = hasOptSvgs
+                ? "grid grid-cols-2 sm:grid-cols-5 gap-3 mt-auto"
+                : "space-y-3 mt-auto";
+
             q.opts.forEach((optText, i) => {
                 const letter = LETTERS[i];
                 const isSelected = answers[q.no] === letter;
                 const btn = document.createElement("button");
                 btn.onclick = () => selectOption(letter);
-                btn.className = isSelected
-                    ? "w-full text-left p-4 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-950 font-semibold flex items-start gap-3 transition shadow-sm"
-                    : "w-full text-left p-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 font-medium flex items-start gap-3 transition";
-                btn.innerHTML = `
-                    <span class="w-7 h-7 rounded-lg shrink-0 flex items-center justify-center text-xs font-bold ${isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">${letter}</span>
-                    <span class="text-sm sm:text-base leading-snug pt-0.5">${optText}</span>
-                `;
+                if (hasOptSvgs) {
+                    btn.className = isSelected
+                        ? "p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-950 dark:text-indigo-100 font-semibold flex flex-col items-center gap-2 transition shadow-sm"
+                        : "p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/60 hover:border-slate-300 text-slate-700 dark:text-slate-200 font-medium flex flex-col items-center gap-2 transition";
+                    btn.innerHTML = `
+                        <span class="w-7 h-7 rounded-lg shrink-0 flex items-center justify-center text-xs font-bold ${isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}">${letter}</span>
+                        <div class="w-full flex justify-center">${visual.optSvgs[i]}</div>
+                        <span class="text-[11px] leading-tight text-center">${optText}</span>
+                    `;
+                } else {
+                    btn.className = isSelected
+                        ? "w-full text-left p-4 rounded-xl border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-950 dark:text-indigo-100 font-semibold flex items-start gap-3 transition shadow-sm"
+                        : "w-full text-left p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/60 hover:border-slate-300 text-slate-700 dark:text-slate-200 font-medium flex items-start gap-3 transition";
+                    btn.innerHTML = `
+                        <span class="w-7 h-7 rounded-lg shrink-0 flex items-center justify-center text-xs font-bold ${isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}">${letter}</span>
+                        <span class="text-sm sm:text-base leading-snug pt-0.5">${optText}</span>
+                    `;
+                }
                 optsContainer.appendChild(btn);
             });
 
